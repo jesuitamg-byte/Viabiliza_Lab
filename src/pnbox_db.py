@@ -176,7 +176,7 @@ SCHEMA = {
                   ("unidade", "TEXT"), ("prazo_meses", "REAL"), ("responsavel", "TEXT"), ("por_que_atingivel", "TEXT"),
                   ("relevancia", "TEXT"), ("iniciativa", "TEXT"), ("contribui_para", "TEXT")],
     "bcg": [("produto", "TEXT"), ("crescimento_mercado_pct", "REAL"), ("participacao_relativa", "REAL")],
-    "ge": [("unidade", "TEXT"), ("forca", "REAL"), ("justificativa", "TEXT")],
+    "ge": [("unidade", "TEXT"), ("forca", "REAL"), ("justificativa", "TEXT"), ("atratividade", "REAL")],
     "porter": [("forca", "TEXT"), ("intensidade", "REAL"), ("justificativa", "TEXT"), ("estrategia", "TEXT")],
     # --- v7.1: validação, marketing, incerteza e defesa ---
     "evidencias": [("premissa", "TEXT"), ("status", "TEXT"), ("fonte", "TEXT"), ("observacao", "TEXT")],

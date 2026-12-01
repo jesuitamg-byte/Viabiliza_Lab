@@ -360,11 +360,35 @@ def pg_bcg():
 # ------------------------------------------------------------------------------
 # MATRIZ GE / McKINSEY
 # ------------------------------------------------------------------------------
+def _salvar_ge_editado(ed: pd.DataFrame, auto: pd.DataFrame):
+    """Grava só o que o estudante mudou: valor igual ao automático (ou vazio) volta a ser calculado pelo programa."""
+    ref = auto.set_index("Segmento")
+    linhas = []
+    for _, r in ed.iterrows():
+        seg_ = r["Segmento"]
+
+        def informado(col):
+            v = r[col]
+            if v is None or v != v:
+                return 0.0
+            v = float(v)
+            return 0.0 if abs(v - float(ref.loc[seg_, col])) < 0.05 else v
+
+        a, f = informado("Atratividade"), informado("Força competitiva")
+        j = "" if r["Justificativa"] is None or r["Justificativa"] != r["Justificativa"] else str(r["Justificativa"]).strip()
+        if a > 0 or f > 0 or j:
+            linhas.append({"unidade": seg_, "atratividade": a, "forca": f, "justificativa": j})
+    recarregar_tabela("ge", pd.DataFrame(linhas, columns=["unidade", "forca", "justificativa", "atratividade"]), "unidade")
+    ss[wk("ge_ver")] = ss.get(wk("ge_ver"), 0) + 1
+    marcar_salvo()
+
+
 def pg_ge():
     cabecalho("ge")
     st.caption("Cada segmento de clientes é posicionado pela **atratividade do mercado** (média das notas de tamanho, lucro, "
-               "longevidade e concorrência da Segmentação) e pela **força competitiva** da empresa nele (automática: média entre "
-               "a aderência do produto ao segmento e a nota da empresa frente aos concorrentes; você pode informar a sua).")
+               "longevidade e concorrência da Segmentação) e pela **força competitiva** da empresa nele (média entre a aderência "
+               "do produto ao segmento e a nota da empresa frente aos concorrentes). Você pode trocar os dois valores na tabela "
+               "abaixo do gráfico.")
     tab = ge_tabela(d)
     if tab.empty:
         st.warning("Cadastre os segmentos em Segmentação de mercado.")
@@ -372,17 +396,44 @@ def pg_ge():
             ir("segmentos")
             st.rerun()
         return proxima("ge")
-    with st.expander("✏️ Informar a força competitiva por segmento (opcional)"):
-        editor("ge", {"unidade": S("Segmento", options=d["segmentos"]["nome"].tolist(), required=True),
-                      "forca": N("Força competitiva (0 a 10)", min_value=0.0, max_value=10.0, step=0.5),
-                      "justificativa": T("Justificativa", width="large")}, "unidade")
-        tab = ge_tabela(d)
     st.markdown(html_ge(tab), unsafe_allow_html=True)
     st.write("")
     for n, (cor, ic) in CORES_GE.items():
         if (tab["Recomendação"] == n).any():
             st.markdown(f"{ic} **{n}:** {ACOES_GE[n]}")
-    st.dataframe(tab, hide_index=True, width="stretch")
+
+    st.markdown("##### ✏️ Ajuste os valores da matriz")
+    st.caption("Clique em **Atratividade** ou **Força competitiva** e digite uma nota de 0 a 10. O valor digitado substitui o "
+               "cálculo automático e a coluna de origem passa a mostrar *informada*. Explique o motivo em **Justificativa**, "
+               "para que o professor entenda a escolha do grupo. Para voltar ao cálculo do programa, digite o mesmo valor automático, apague a célula "
+               "ou use o botão abaixo.")
+    auto = ge_tabela(d, automatico=True)
+    vis = tab[["Segmento", "Atratividade", "Força competitiva", "Nível atratividade", "Nível força", "Recomendação",
+               "Justificativa", "Origem da atratividade", "Origem da força"]]
+    nota = dict(min_value=0.0, max_value=10.0, step=0.1, format="%.1f")
+    ed = st.data_editor(
+        vis, hide_index=True, width="stretch", num_rows="fixed", key=wk(f"ge_tab_{ss.get(wk('ge_ver'), 0)}"),
+        disabled=["Segmento", "Nível atratividade", "Nível força", "Recomendação", "Origem da atratividade", "Origem da força"],
+        column_config={
+            "Atratividade": st.column_config.NumberColumn("Atratividade ✏️", help="Atratividade do mercado (0 a 10).", **nota),
+            "Força competitiva": st.column_config.NumberColumn("Força competitiva ✏️", help="Força da empresa no segmento (0 a 10).", **nota),
+            "Justificativa": st.column_config.TextColumn("Justificativa ✏️", width="large",
+                                                         help="Por que o grupo mudou o valor calculado pelo programa?"),
+        })
+    mudou = any(not ed[c].equals(vis[c]) for c in ("Atratividade", "Força competitiva", "Justificativa"))
+    if mudou:
+        _salvar_ge_editado(ed, auto)
+        st.rerun()
+    if (tab["Origem da atratividade"] == "informada").any() or (tab["Origem da força"] == "informada").any():
+        sem_j = tab[((tab["Origem da atratividade"] == "informada") | (tab["Origem da força"] == "informada"))
+                    & (tab["Justificativa"].str.strip() == "")]
+        if not sem_j.empty:
+            st.warning("Falta justificar a mudança em: " + ", ".join(sem_j["Segmento"]) + ".")
+        if st.button("↺ Voltar todos os valores ao cálculo automático", key=wk("ge_reset")):
+            recarregar_tabela("ge", pd.DataFrame(columns=["unidade", "forca", "justificativa", "atratividade"]), "unidade")
+            ss[wk("ge_ver")] = ss.get(wk("ge_ver"), 0) + 1
+            marcar_salvo()
+            st.rerun()
     proxima("ge")
 
 

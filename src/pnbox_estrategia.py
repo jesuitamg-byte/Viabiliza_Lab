@@ -211,25 +211,43 @@ ACOES_GE = {"Seguro e crescimento": "Investir para crescer e defender a posiçã
             "Perigo ou colheita": "Colher o que for possível ou sair do segmento."}
 
 
-def ge_tabela(d: dict) -> pd.DataFrame:
+def ge_tabela(d: dict, automatico: bool = False) -> pd.DataFrame:
+    """Posição de cada segmento na matriz GE. Valores informados pelo grupo (tabela "ge", acima de zero) substituem os
+    automáticos; automatico=True ignora esses valores e devolve só o cálculo do programa."""
     seg = d["segmentos"]
     ge = d["ge"]
     padrao = forca_competitiva_padrao(d)
-    forcas = dict(zip(ge["unidade"], ge["forca"]))
+    forcas = {} if automatico else dict(zip(ge["unidade"], ge["forca"]))
+    atrats = {} if automatico or "atratividade" not in ge else dict(zip(ge["unidade"], ge["atratividade"]))
+    justs = dict(zip(ge["unidade"], ge["justificativa"])) if "justificativa" in ge else {}
+
+    def num(v):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return 0.0
+        return v if v == v else 0.0
+
+    def nivel(v):
+        return "Alta" if v >= 6.67 else ("Média" if v >= 3.33 else "Baixa")
+
     linhas = []
     for _, s_ in seg.iterrows():
-        atr = float(pd.Series([s_["nota_tamanho"], s_["nota_lucro"], s_["nota_longevidade"], s_["nota_concorrencia"]]).mean())
-        f_inf = forcas.get(s_["nome"], 0) or 0
-        forca = float(f_inf) if f_inf > 0 else round((padrao + float(s_["nota_aderencia"])) / 2, 1)
-        def nivel(v):
-            return "Alta" if v >= 6.67 else ("Média" if v >= 3.33 else "Baixa")
+        a_auto = float(pd.Series([s_["nota_tamanho"], s_["nota_lucro"], s_["nota_longevidade"], s_["nota_concorrencia"]]).mean())
+        f_auto = round((padrao + float(s_["nota_aderencia"])) / 2, 1)
+        a_inf, f_inf = num(atrats.get(s_["nome"])), num(forcas.get(s_["nome"]))
+        atr = a_inf if a_inf > 0 else a_auto
+        forca = f_inf if f_inf > 0 else f_auto
         na, nf = nivel(atr), nivel(forca)
         pontos = {"Alta": 2, "Média": 1, "Baixa": 0}
         soma = pontos[na] + pontos[nf]
         rec = CELULAS_GE[min(soma, 3) if soma < 3 else 3]
+        j = justs.get(s_["nome"])
         linhas.append({"Segmento": s_["nome"], "Atratividade": round(atr, 1), "Força competitiva": round(forca, 1),
                        "Nível atratividade": na, "Nível força": nf, "Recomendação": rec,
-                       "Origem da força": "informada" if f_inf > 0 else "automática (aderência + concorrência)"})
+                       "Origem da atratividade": "informada" if a_inf > 0 else "automática (notas da Segmentação)",
+                       "Origem da força": "informada" if f_inf > 0 else "automática (aderência + concorrência)",
+                       "Justificativa": "" if j is None or j != j else str(j)})
     return pd.DataFrame(linhas)
 
 

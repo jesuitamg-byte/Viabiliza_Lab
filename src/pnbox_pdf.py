@@ -981,8 +981,8 @@ def gerar_pdf(proj, d, res, extras) -> bytes:
             Atratividade=ge_["Atratividade"].map(lambda v: num_br(v, 1)),
             **{"Força competitiva": ge_["Força competitiva"].map(lambda v: num_br(v, 1))}),
             larguras=(70, 30, 35, 45), alinhar=("LEFT", "CENTER", "CENTER", "LEFT"), tam=7.5)
-        pdf.paragrafo("Atratividade = média das notas de tamanho, lucro, longevidade e concorrência do segmento. Força competitiva = "
-                      "informada pelo grupo ou média entre a aderência ao segmento e a nota da empresa frente aos concorrentes.", "I", 7.5)
+        pdf.paragrafo("Atratividade = informada pelo grupo ou média das notas de tamanho, lucro, longevidade e concorrência do segmento. "
+                      "Força competitiva = informada pelo grupo ou média entre a aderência ao segmento e a nota da empresa frente aos concorrentes.", "I", 7.5)
     lim = float(proj.get("bcg_limite_crescimento_pct") or 10)
     bcg_ = bcg_tabela(d, res, lim)
     if not bcg_.empty:

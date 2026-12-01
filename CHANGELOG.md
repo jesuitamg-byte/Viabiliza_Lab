@@ -7,6 +7,17 @@ funções novas e o terceiro quando há só correções.
 
 ---
 
+## v9.3 (01/12/2026): ajuste manual da matriz GE
+
+**Matriz GE / McKinsey editável**
+- A tabela abaixo do gráfico agora pode ser editada: o estudante clica em **Atratividade** ou **Força competitiva**, digita uma nota de 0 a 10 e o ponto muda de lugar na matriz, junto com o nível e a recomendação.
+- O valor digitado substitui o cálculo automático, e as colunas **Origem da atratividade** e **Origem da força** mostram o que foi informado pelo grupo.
+- Nova coluna **Justificativa** na própria tabela. O programa avisa quando um valor foi alterado sem justificativa.
+- Para voltar ao cálculo do programa: apagar a célula, digitar o valor automático ou usar o botão **↺ Voltar todos os valores ao cálculo automático**.
+- Arquivos `.pnbox` antigos continuam abrindo; a força informada na versão anterior é mantida.
+
+---
+
 ## v9.2 (26/11/2026): colaboração: convites e trava de edição
 
 **Colaboração: convites e trava de edição**
